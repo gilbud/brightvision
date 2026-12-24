@@ -14,8 +14,8 @@ export default function Display({ q }) {
     const get = () => load().then(setS);
     const resize = () => setSize([innerWidth, innerHeight]);
     get();
-    const a = setInterval(get, 300000); // refresh data setiap 5 menit,
-    b = setInterval(() => setNow(new Date()), 1000);
+    const a = setInterval(get, 300000); // data: tiap 5 menit
+    const b = setInterval(() => setNow(new Date()), 1000); // jam dan slide
     addEventListener("resize", resize);
     return () => {
       clearInterval(a);
@@ -47,6 +47,11 @@ export default function Display({ q }) {
   const nKurs =
     Math.floor(now / 1000 / d.durasi) % Math.ceil(MATA_UANG.length / 5);
   const halamanKurs = Math.ceil(MATA_UANG.length / 5);
+
+  const slug = q.get("unit") || units[0]?.slug || "";
+
+  const tipe =
+    q.get("tipe") ?? (/^(kc|kcp|kk)-/.test(slug) ? "retail" : "micro");
 
   return (
     <div className="fixed inset-0 overflow-hidden bg-[#00387a]">
@@ -129,12 +134,13 @@ export default function Display({ q }) {
           {/* Kolom kiri */}
           <div className="flex flex-[2] items-center justify-center overflow-hidden rounded-3xl bg-white shadow-lg">
             <video
-              src="/promo.mp4"
+              key={tipe}
+              src={`/promo-${tipe}.mp4`}
               autoPlay
               muted
               loop
               playsInline
-              className="h-full w-full object-fill "
+              className="h-full w-full object-fill"
             />
           </div>
 
