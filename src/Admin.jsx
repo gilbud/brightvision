@@ -154,6 +154,48 @@ export default function Admin() {
     set({ gambar: a });
   };
 
+  function unggahJson(file) {
+    if (!file) return;
+    const r = new FileReader();
+    r.onload = () => {
+      try {
+        const j = JSON.parse(r.result);
+        const baris = Array.isArray(j) ? j : j.data;
+        if (!Array.isArray(baris)) throw new Error("format tidak dikenali");
+
+        const kurs = {};
+        baris.forEach((x) => {
+          const kode = String(x.mata_uang || "")
+            .trim()
+            .toUpperCase();
+          if (MATA_UANG.some((m) => m.kode === kode) && x.jual && x.beli)
+            kurs[kode] = [String(x.jual).trim(), String(x.beli).trim()]; // [jual, beli]
+        });
+
+        const n = Object.keys(kurs).length;
+        if (!n) throw new Error("tidak ada data kurs yang cocok");
+
+        const waktu = new Date(j.waktu_scraping);
+        set({
+          kurs: { ...d.kurs, ...kurs },
+          kursUpdate: (isNaN(waktu) ? new Date() : waktu).toLocaleString(
+            "id-ID",
+            {
+              dateStyle: "medium",
+              timeStyle: "short",
+            },
+          ),
+        });
+        setMsg(
+          `${n} dari ${MATA_UANG.length} mata uang dibaca dari file. Periksa angkanya, lalu klik Simpan.`,
+        );
+      } catch (e) {
+        setMsg("File tidak valid: " + e.message);
+      }
+    };
+    r.readAsText(file);
+  }
+
   function tempel(t) {
     const k = bacaKurs(t);
     const n = Object.keys(k).length;
@@ -210,6 +252,17 @@ export default function Admin() {
 
         {tab === "kurs" && (
           <section className={card}>
+            <Field label="Unggah file JSON hasil scraping (bri-tt-counter.json)">
+              <input
+                type="file"
+                accept=".json,application/json"
+                className={input}
+                onChange={(e) => {
+                  unggahJson(e.target.files[0]);
+                  e.target.value = "";
+                }}
+              />
+            </Field>
             <Field label="Tempel isi halaman kurs BRI (Ctrl+A, Ctrl+C, lalu Ctrl+V di sini)">
               <textarea
                 className={input}
