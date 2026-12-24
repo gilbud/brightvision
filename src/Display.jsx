@@ -14,8 +14,8 @@ export default function Display({ q }) {
     const get = () => load().then(setS);
     const resize = () => setSize([innerWidth, innerHeight]);
     get();
-    const a = setInterval(get, 60000),
-      b = setInterval(() => setNow(new Date()), 1000);
+    const a = setInterval(get, 300000); // refresh data setiap 5 menit,
+    b = setInterval(() => setNow(new Date()), 1000);
     addEventListener("resize", resize);
     return () => {
       clearInterval(a);
