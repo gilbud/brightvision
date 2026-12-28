@@ -6,6 +6,7 @@ import { MATA_UANG } from "./kurs";
 const rows = (s) => s.split(";").map((r) => r.split("|"));
 export const DEFAULT = {
   gambar: [],
+  videos: { micro: "", retail: "" },
   durasiGambar: 5,
   slides: [
     {

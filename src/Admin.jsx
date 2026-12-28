@@ -118,7 +118,9 @@ export default function Admin() {
           }),
       }));
       return saveData({ ...d, slides }, units).then(() =>
-        bersihkanMedia(daftar),
+        bersihkanMedia(
+          [...daftar, d.videos?.micro, d.videos?.retail].filter(Boolean),
+        ),
       );
     }, "Data tersimpan. Semua TV diperbarui dalam 1 menit.");
 
@@ -146,6 +148,24 @@ export default function Admin() {
       setMsg("Gagal mengunggah: " + e.message);
     }
   }
+
+  async function unggahVideo(jenis, file) {
+    if (!file) return;
+    if (file.type !== "video/mp4") return setMsg("Gunakan file MP4");
+    if (file.size > 20 * 1024 * 1024) return setMsg("Ukuran maksimal 20 MB");
+    setMsg("Mengunggah video…");
+    try {
+      const url = await unggahMedia(file);
+      setS((l) => ({
+        ...l,
+        data: { ...l.data, videos: { ...l.data.videos, [jenis]: url } },
+      }));
+      setMsg("Video terunggah. Klik Simpan.");
+    } catch (e) {
+      setMsg("Gagal mengunggah: " + e.message);
+    }
+  }
+
   const geser = (i, k) => {
     const a = [...daftar];
     const j = i + k;
@@ -335,73 +355,117 @@ export default function Admin() {
         )}
 
         {tab === "media" && (
-          <section className={card}>
-            <Field label="Durasi tiap gambar (detik)">
-              <input
-                className={`${input} max-w-32`}
-                value={d.durasiGambar}
-                onChange={(e) =>
-                  set({ durasiGambar: Math.max(1, +e.target.value || 1) })
-                }
-              />
-            </Field>
-            <div className="space-y-2">
-              {daftar.length === 0 && (
-                <p className="text-sm text-slate-500">Belum ada gambar.</p>
-              )}
-              {daftar.map((u, i) => (
-                <div
-                  key={u}
-                  className="flex items-center gap-2 rounded-xl border border-slate-200 p-2"
-                >
-                  <img
-                    src={u}
-                    alt=""
-                    className="h-14 w-24 rounded-lg object-cover"
-                  />
-                  <span className="flex-1 text-sm text-slate-500">
-                    Gambar {i + 1}
-                  </span>
+          <>
+            {[
+              ["micro", "Video Kantor Unit (Micro)"],
+              ["retail", "Video KK / KCP / KC (Retail)"],
+            ].map(([jenis, judul]) => (
+              <section key={jenis} className={card}>
+                <h2 className="font-semibold">{judul}</h2>
+                <video
+                  key={d.videos?.[jenis] || jenis}
+                  src={d.videos?.[jenis] || `/promo-${jenis}.mp4`}
+                  muted
+                  controls
+                  className="h-48 rounded-xl bg-slate-100"
+                />
+                <p className="text-sm text-slate-500">
+                  {d.videos?.[jenis]
+                    ? "Memakai video unggahan."
+                    : "Memakai video bawaan."}
+                </p>
+                <input
+                  type="file"
+                  accept="video/mp4"
+                  className={input}
+                  onChange={(e) => {
+                    unggahVideo(jenis, e.target.files[0]);
+                    e.target.value = "";
+                  }}
+                />
+                {d.videos?.[jenis] && (
                   <button
                     className={btnGhost}
-                    onClick={() => geser(i, -1)}
-                    aria-label="Naik"
-                  >
-                    ↑
-                  </button>
-                  <button
-                    className={btnGhost}
-                    onClick={() => geser(i, 1)}
-                    aria-label="Turun"
-                  >
-                    ↓
-                  </button>
-                  <button
-                    className="px-2 text-sm text-red-600"
                     onClick={() =>
-                      confirm("Hapus gambar?") &&
-                      set({ gambar: daftar.filter((x) => x !== u) })
+                      confirm("Kembali ke video bawaan?") &&
+                      set({ videos: { ...d.videos, [jenis]: "" } })
                     }
                   >
-                    Hapus
+                    Kembali ke video bawaan
                   </button>
-                </div>
-              ))}
-            </div>
-            <input
-              type="file"
-              multiple
-              accept="image/jpeg,image/png,image/webp"
-              className={input}
-              onChange={(e) => {
-                unggah([...e.target.files]);
-                e.target.value = "";
-              }}
-            />
-            <p className="text-sm text-slate-500">
-              JPG, PNG, atau WebP, maksimal 5 MB per gambar.
-            </p>
-          </section>
+                )}
+                <p className="text-sm text-slate-500">MP4, maksimal 20 MB.</p>
+              </section>
+            ))}
+
+            <section className={card}>
+              <Field label="Durasi tiap gambar (detik)">
+                <input
+                  className={`${input} max-w-32`}
+                  value={d.durasiGambar}
+                  onChange={(e) =>
+                    set({ durasiGambar: Math.max(1, +e.target.value || 1) })
+                  }
+                />
+              </Field>
+              <div className="space-y-2">
+                {daftar.length === 0 && (
+                  <p className="text-sm text-slate-500">Belum ada gambar.</p>
+                )}
+                {daftar.map((u, i) => (
+                  <div
+                    key={u}
+                    className="flex items-center gap-2 rounded-xl border border-slate-200 p-2"
+                  >
+                    <img
+                      src={u}
+                      alt=""
+                      className="h-14 w-24 rounded-lg object-cover"
+                    />
+                    <span className="flex-1 text-sm text-slate-500">
+                      Gambar {i + 1}
+                    </span>
+                    <button
+                      className={btnGhost}
+                      onClick={() => geser(i, -1)}
+                      aria-label="Naik"
+                    >
+                      ↑
+                    </button>
+                    <button
+                      className={btnGhost}
+                      onClick={() => geser(i, 1)}
+                      aria-label="Turun"
+                    >
+                      ↓
+                    </button>
+                    <button
+                      className="px-2 text-sm text-red-600"
+                      onClick={() =>
+                        confirm("Hapus gambar?") &&
+                        set({ gambar: daftar.filter((x) => x !== u) })
+                      }
+                    >
+                      Hapus
+                    </button>
+                  </div>
+                ))}
+              </div>
+              <input
+                type="file"
+                multiple
+                accept="image/jpeg,image/png,image/webp"
+                className={input}
+                onChange={(e) => {
+                  unggah([...e.target.files]);
+                  e.target.value = "";
+                }}
+              />
+              <p className="text-sm text-slate-500">
+                JPG, PNG, atau WebP, maksimal 5 MB per gambar.
+              </p>
+            </section>
+          </>
         )}
 
         {tab === "unit" && (

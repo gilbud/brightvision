@@ -52,6 +52,7 @@ export default function Display({ q }) {
 
   const tipe =
     q.get("tipe") ?? (/^(kc|kcp|kk)-/.test(slug) ? "retail" : "micro");
+  const srcVideo = d.videos?.[tipe] || `/promo-${tipe}.mp4`;
 
   return (
     <div className="fixed inset-0 overflow-hidden bg-[#00387a]">
@@ -134,8 +135,8 @@ export default function Display({ q }) {
           {/* Kolom kiri */}
           <div className="flex flex-[2] items-center justify-center overflow-hidden rounded-3xl bg-white shadow-lg">
             <video
-              key={tipe}
-              src={`/promo-${tipe}.mp4`}
+              key={srcVideo}
+              src={srcVideo}
               autoPlay
               muted
               loop
